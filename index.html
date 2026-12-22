@@ -155,6 +155,9 @@ dialog.wd{max-width:min(960px,94vw)}.fm{font-size:1.1rem}
 .th .nt{font-size:1rem}.tb b{font-size:.95rem}.q .qtop{margin-bottom:12px}.q #qa.long{padding:22px}.q #qa.long .pre{font-size:.96rem;line-height:1.68;padding:12px 18px}
 @media(min-width:1100px){.q #qa.long{display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto auto 1fr;column-gap:36px;align-items:start}#qa.long>*{grid-column:2}#qa.long>.pre{grid-column:1;grid-row:1/span 4;margin:0}#qa.long .opts1{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.opts1,.opts1:has(>:nth-child(4):last-child){grid-template-columns:1fr}.opt1{min-height:3.4rem;font-size:1.1rem}.tb div{grid-template-columns:1fr;gap:2px}.q main{padding-left:10px;padding-right:10px}}
+.lbl{font-weight:700;font-size:.875rem;color:var(--muted);margin:8px 0 6px}
+.slots.ok{border-color:var(--ok);background:var(--okbg)}.slots.no{border-color:var(--no);background:var(--nobg)}
+.right{padding:12px 16px;border-radius:14px;border:2px solid var(--ok);background:var(--okbg);color:var(--ok);font-weight:800;font-size:1.125rem}
 </style>
 </head>
 <body>
@@ -325,7 +328,7 @@ Can Peter swim? – No, he ___.|no;yes;can;can't|D
 Can they read a book? – Yes, ___ can.|he;she;they;you|C
 Can they ___ a picture?|draws;draw;drawing;drew|B
 My mother can ___.|cooks;cook;cooking;cooked|B`)},
- {t:'Reorder the words to make correct sentences.',k:'ord',i:MM(`can / Jim / you / What / do, / ?|What can you do, Jim?
+ {t:'Reorder the words to make correct sentences.',k:'ord',i:MM(`can / Jim / you / What / do, / ?|What can you do, Jim?||Jim, what can you do?
 Can / horse / ride / you / a / ?|Can you ride a horse?
 can't / I / can / cook / kite / fly / a / but / I / .|I can cook but I can't fly a kite.||I can't cook but I can fly a kite.
 What / dogs / do / can / ?|What can dogs do?
@@ -422,7 +425,7 @@ Was John in the mountains last weekend? – ___, he wasn't.|Yes;No;Do;Don't|B
 I ___ in the countryside last weekend.|was;were;is;are|A`)},
  {t:'Reorder the words to make correct sentences.',k:'ord',i:MM(`you / the / countryside / in / Were / summer / last / ?|Were you in the countryside last summer?
 beach / on / was / I / the / .|I was on the beach.
-Mary / campsite / at / was / the / yesterday / .|Mary was at the campsite yesterday.
+Mary / campsite / at / was / the / yesterday / .|Mary was at the campsite yesterday.||Yesterday Mary was at the campsite.
 you / were / weekend / Where / last / ?|Where were you last weekend?
 holiday / was / great / My / .|My holiday was great.`)}],
 T:[
@@ -451,7 +454,7 @@ What does Minh play at break time? – He plays ___.|badminton`)}
 
 /* ===== HỆ THỐNG ===== */
 const $=s=>document.querySelector(s),el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
-const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/'/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\b(it|he|she|that|what|where|who|there|when) is\b/g,'$1s').replace(/\bi am\b/g,'im').replace(/\s+/g,' ').trim();
+const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/'/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').replace(/\b([ap]) m\b/g,'$1m').replace(/\b(can not|cannot)\b/g,'cant').replace(/\b(is|are|do|does|was|were) not\b/g,'$1nt').replace(/\b(it|he|she|that|what|where|who|there|when) is\b/g,'$1s').replace(/\bi am\b/g,'im').replace(/\s+/g,' ').trim();
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const TTS='speechSynthesis' in window;let voice;const pv=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};if(TTS){pv();speechSynthesis.onvoiceschanged=pv}
 let SND=true,AC;const say=(t,r=.9)=>{if(!TTS||!t||!SND)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/___/g,'blank'));u.lang='en-GB';if(voice)u.voice=voice;u.rate=r;speechSynthesis.speak(u)};
@@ -526,7 +529,10 @@ function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.ch
   const draw=()=>{sl.innerHTML=pick.map((x,i)=>`<button class="tile" data-i="${i}">${x.t}</button>`).join('');pl.innerHTML=pool.map((x,i)=>`<button class="tile" data-i="${i}">${x.t}</button>`).join('');
    if(!L){sl.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{pool.push(pick.splice(+b.dataset.i,1)[0]);draw();upd()});pl.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{pick.push(pool.splice(+b.dataset.i,1)[0]);draw();upd()})}};draw();
   n.querySelector('.rs').onclick=()=>{if(L)return;pool=pool.concat(pick);pick=[];draw();upd()};
-  api={ready:()=>pick.length===it.t.length,ok:()=>it.r.map(norm).includes(norm(pick.map(x=>x.t).join(' '))),ans:it.r[0],lock(ok){L=1;if(!ok){pick=[];sl.innerHTML=`<span class="tile">${it.r[0]}</span>`;pl.innerHTML=''}else draw()}}}
+  api={ready:()=>pick.length===it.t.length,ok:()=>it.r.map(norm).includes(norm(pick.map(x=>x.t).join(' '))),ans:it.r[0],lock(ok){L=1;draw();pl.innerHTML='';sl.querySelectorAll('.tile').forEach(b=>b.disabled=true);
+   n.querySelector('.row2').style.display='none';
+   sl.insertAdjacentHTML('beforebegin',`<div class="lbl">Câu em đã xếp</div>`);sl.classList.add(ok?'ok':'no');
+   if(!ok)sl.insertAdjacentHTML('afterend',`<div class="lbl">Câu đúng</div><div class="right">${it.r[0]}</div>`)}}}
  return{n,api}}
 function next(){Q.checked=0;const e=Q.e=Q.queue.shift();if(!e)return finish();const it=e.it,{n,api}=build(it);Q.api=api;
  const qa=$('#qa');qa.className='';void qa.offsetWidth;qa.className='stage'+((it.pre||'').length>400?' long':'');qa.innerHTML='';
@@ -558,7 +564,7 @@ function dlg(h,t,ok,cb){const d=$('#ru');$('#rub').innerHTML=`<h3 style="margin:
 /* ===== KHỞI ĐỘNG ===== */
 $('#sQ').textContent=UK.reduce((a,u)=>a+ITEMS[u].length+Math.min(4,pairsOf(u).length)+(TTS?4:2),0)+ITEMS.T.length+30;
 $('#nm').oninput=()=>$('#nm').classList.remove('err');$('#snd').innerHTML=I('vol');$('#lis').innerHTML=I('vol')+' Nghe lại';$('.hero').insertAdjacentHTML('beforeend','<div class="art">'+HX(12)+'</div>');$('#thc').onclick=()=>$('#thd').close();$('#snd').onclick=()=>{SND=!SND;$('#snd').innerHTML=I(SND?'vol':'mute');if(!SND&&TTS)speechSynthesis.cancel()};
-const sv=load();if(sv&&sv.u){$('#nm').value=sv.u;$('#sv').textContent='Chào mừng em quay lại! Đã vượt qua '+KEYS.filter(k=>sv.P[k]&&sv.P[k].pass).length+'/12 chặng.';$('#sb').textContent='Tiếp tục hành trình'}
+const sv=load();if(sv&&sv.u){$('#nm').value=sv.u;$('#sv').textContent='Chào mừng em quay lại! Đã vượt qua '+KEYS.filter(k=>(sv.P||{})[k]&&sv.P[k].pass).length+'/12 chặng.';$('#sb').textContent='Tiếp tục hành trình'}
 $('#form').onsubmit=e=>{e.preventDefault();const v=$('#nm').value.trim();if(v.length<3){$('#nm').classList.add('err');return}
  if(sv&&sv.u===v){P=sv.P||{};XP=sv.XP||0}else{P={};XP=0}user=v.replace(/[<>&"]/g,'');save();$('#start').classList.add('hide');$('#app').classList.remove('hide');tone(1,.01);viewMap()};
 </script>
