@@ -90,7 +90,8 @@ main{flex:1;width:100%;max-width:1100px;margin:0 auto;padding:clamp(18px,3vw,32p
 .score{text-align:center;color:#fff;border-radius:28px;padding:34px 20px;background:linear-gradient(160deg,#2A1170,#5B2BD0)}.score b{display:block;font-size:4.500rem;line-height:1;letter-spacing:-.04em}.score span{opacity:.85}
 .tbl{width:100%;border-collapse:collapse;font-size:0.875rem}.tbl th,.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}.tbl th{font-size:0.719rem;letter-spacing:.1em;text-transform:uppercase;color:var(--p)}.tbl td:last-child,.tbl th:last-child{text-align:right}
 .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-footer{text-align:center;color:var(--muted);font-size:0.781rem;padding:22px 16px 90px;line-height:1.8}footer b{color:var(--pd);letter-spacing:.2em}
+footer{text-align:center;color:var(--muted);font-size:0.875rem;margin:24px auto 0;padding:20px 16px 32px;line-height:2;max-width:560px;border-top:1px solid #8884;text-wrap:balance}
+body:has(.fill,.slots,.opts1) footer{padding-bottom:150px}body:has(.fix) footer{padding-bottom:240px}footer b{color:var(--pd);letter-spacing:.2em}
 dialog{border:0;border-radius:22px;padding:26px;max-width:420px;width:calc(100% - 32px);box-shadow:0 24px 60px -24px rgba(36,16,96,.5)}dialog::backdrop{background:rgba(36,16,96,.5)}
 @media(max-width:820px){#start{grid-template-columns:1fr}.hero{min-height:auto}.opts{gap:8px}.tf,.two{grid-template-columns:1fr}.ttl{display:none}.dock .btn .tx{display:none}}
 @media print{.top,.dock,.row2{display:none!important}body{background:#fff}.score{color:#000;background:#fff;border:2px solid #5B2BD0}}
@@ -492,8 +493,29 @@ function diff(u,r){const A=words(u),B=words(r),a=A.map(norm),b=B.map(norm),m=A.l
  while(i<m||j<n){if(i<m&&j<n&&a[i]===b[j]){flush();out+=esc(A[i])+' ';i++;j++}else if(j>=n||(i<m&&L[i+1][j]>=L[i][j+1]))x.push(A[i++]);else y.push(B[j++])}
  flush();return{out,tips,score:L[0][0]}}
 const best=(u,rs)=>rs.map(r=>({r,...diff(u,r)})).sort((p,q)=>q.score-p.score||p.tips.length-q.tips.length)[0];
-function fb(after,html){const d=document.createElement('div');d.className='fix';d.style.cssText='width:100%;text-align:left;margin:10px 0;padding:14px 16px;border-radius:14px;border:2px solid var(--no);background:var(--nobg);font-size:1rem;font-weight:500;line-height:1.7;scroll-margin-bottom:220px';d.innerHTML=html;after.after(d);
- document.body.style.paddingBottom='220px';setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'nearest'}),80)}
+/* ===== GIẢI THÍCH ===== */
+let CUR;
+const SPEC={'Vietnamese':'Vietnamese là môn Tiếng Việt / người Việt; Britain, Malaysia, Singapore là tên nước.','January':'January là tháng Một; các từ còn lại là thứ trong tuần.','painter':'painter là nghề hoạ sĩ; maths, science, history là môn học.','swim':'swim (bơi) là hành động; library, garden, playground là nơi chốn.','yesterday':'yesterday (hôm qua) chỉ thời gian; các từ còn lại là nơi chốn.',
+'Gap (1)':'Nói trường “ở trong” thành phố dùng in: in the city.','Gap (2)':'Chủ ngữ I đi với have. has dùng cho he, she, it.','Gap (3)':'Vế sau nêu lý do em thích tiếng Anh nên dùng because.','Gap (4)':'Last summer là quá khứ; I đi với was.','Gap (5)':'“Ở bãi biển” là on the beach.',
+"Minh's school is in the village.":'Bài viết “in the city” (thành phố), không phải village (làng).','There are 20 classrooms at his school.':'Bài có câu “There are twenty classrooms”; twenty = 20.','He has English and music on Thursdays.':'Bài viết “Today is Thursday” và hôm nay có English, music.','He wants to be a painter in the future.':'Bài viết Minh muốn làm giáo viên tiếng Anh (English teacher).','Last summer, his family was on the beach in Da Nang.':'Bài viết Minh cùng gia đình ở Da Nang và “on the beach”.'};
+const RULES=[[/quarter/i,'a quarter = 15 phút. past = hơn, to = kém.'],[/half past/i,'half past + giờ = giờ rưỡi (30 phút).'],[/\bpast\b/i,'Giờ hơn: số phút + past + giờ.'],[/\bto (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i,'Giờ kém: số phút + to + giờ sắp đến.'],[/o'clock/i,'Giờ đúng: It’s + giờ + o’clock.'],[/^It'?s (one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/i,'Đọc giờ: It’s + giờ + phút.'],
+[/\bfrom\b/i,'Hỏi, đáp quê quán: Where + be + chủ ngữ + from? / Chủ ngữ + be + from + nơi chốn. I đi với am; you đi với are; he, she đi với is.'],[/\bcan('t)?\b/i,'can / can’t + động từ nguyên mẫu (không thêm s, to, ing).'],[/\bbecause\b/i,'because = bởi vì, dùng để nêu lý do.'],[/want(s)? to be/i,'want to be + a/an + nghề. he, she dùng wants.'],[/\bwant|would like/i,'Nói điều mình muốn: I want… / I’d like…; he, she dùng wants.'],[/\b(was|were|yesterday|last)\b/i,'Chuyện đã qua: I, he, she, it dùng was; you, we, they dùng were.'],[/^There (is|are)/i,'There is + một vật; There are + nhiều vật (thêm s).'],[/favourite/i,'favourite = yêu thích: My favourite … is … (nhiều thứ thì dùng are).'],
+[/January|February|March|April|May\b|June|July|August|September|October|November|December/,'Tháng dùng in: in May. Tên tháng viết hoa.'],[/Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday/,'Thứ dùng on: on Monday. Tên thứ viết hoa.'],[/^(Yes|No),/i,'Trả lời ngắn: Yes/No, + chủ ngữ + đúng trợ động từ đã hỏi (can, do, is…).'],[/^(What|Where|When|Why|How|Who)\b/i,'Câu hỏi: từ để hỏi + trợ động từ (do, can, is…) + chủ ngữ + phần còn lại.'],[/\bat\b/i,'Giờ giấc dùng at: at seven o’clock.']];
+function why(it,own){if(!it)return'';const right=own||(it.k==='mc'?it.o[it.a]:it.k==='dict'?it.s:it.r[0]),q=it.q||'';let t=SPEC[q]||SPEC[right];
+ if(!t&&it.k==='mc'&&it.tag==='Hiểu nghĩa')t='Câu tiếng Anh trong đề có nghĩa đúng là “'+right+'”. Hãy nhìn từ khoá chính trong câu.';
+ if(!t&&it.tag&&/Read about Minh/.test(it.tag))t='Đoạn văn về Minh cho biết thông tin này là “'+right+'”.';
+ if(!t){const x=ALLP.find(p=>p[1][1]===right);t=RULES.filter(r=>r[0].test(right)).slice(0,2).map(r=>r[1]).join(' ');if(x&&x[1][2])t+=' Nghĩa: “'+x[1][2]+'”.';if(it.vi)t+=' Nghĩa: “'+it.vi+'”.'}
+ return `<div style="margin-top:8px;color:var(--ok)"><b>Vì sao đúng:</b> ${t||'Đây là cách dùng từ trong bài học. Mở quyển sách ở góc phải để xem lại.'}</div>`}
+function whyNo(it,html){let t='';if(it.k==='mc'){const x=ALLP.find(p=>p[1][1]===it.o[it.sel]);t=SPEC[it.q]?'Đáp án em chọn không khớp với lý do ở trên.':it.tag==='Hiểu nghĩa'?'Nghĩa em chọn thuộc về một câu khác.':x?'Câu em chọn nói về ý khác nên không trả lời đúng câu hỏi.':'Lựa chọn này không hợp với nghĩa và ngữ pháp của câu.'}
+ else if(it.k==='ord')t='Đổi trật tự từ làm câu sai ngữ pháp hoặc khó hiểu.';
+ else if(/chính tả/.test(html))t='Thiếu, thừa hoặc sai một chữ cái sẽ thành từ khác hoặc từ không có nghĩa.';
+ else if(/Thiếu/.test(html))t='Câu bị thiếu từ nên chưa đủ ý hoặc chưa đúng mẫu câu.';
+ else if(/Thừa/.test(html))t='Câu có từ không thuộc mẫu câu này.';
+ else if(/cùng một cách/.test(html))t='Đề yêu cầu hai cách nói khác nhau.';
+ else t='Từ em dùng không đúng với ý hoặc mẫu câu của đề.';
+ return `<div style="margin-top:8px"><b>Vì sao sai:</b> ${t}</div>`}
+function fb(after,html,right){html+=whyNo(CUR,html)+why(CUR,right);const d=document.createElement('div');d.className='fix';d.style.cssText='width:100%;text-align:left;margin:10px 0;padding:14px 16px;border-radius:14px;border:2px solid var(--no);background:var(--nobg);font-size:1rem;font-weight:500;line-height:1.7;scroll-margin-bottom:220px';d.innerHTML=html;after.after(d);
+ setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'nearest'}),80)}
 const fixHtml=(d,right)=>`<div>Em viết: <b>${d.out}</b></div><div><b>Cách sửa:</b><br>${d.tips.map(t=>'• '+t).join('<br>')||'• Viết lại theo câu đúng'}</div><div style="color:var(--ok)">Câu đúng: <b>${esc(right)}</b></div>`;
 const fullOf=it=>it.full||(it.k==='ord'?it.r[0]:it.k==='dict'?it.s:it.k==='txt'&&!it.n?(it.fix?it.r[0]:it.q.includes('___')?it.q.replace('___',it.r[0]):it.q+' '+it.r[0]):it.k==='mc'&&it.q.includes('___')?it.q.replace('___',it.o[it.a]):'');
 /* ===== TIẾN ĐỘ ===== */
@@ -524,11 +546,11 @@ function startQuiz(k){const items=stageItems(k);Q={k,queue:items.map(it=>({it}))
  $('#body').innerHTML=`<div class="qwrap"><div class="qtop"><button class="btn sec" id="qx" style="min-height:40px;padding:6px 14px" aria-label="Thoát">${I('x')}</button><div class="tr"><i id="qpb"></i></div><span class="combo" id="cmb"></span>${UK.includes(k)?'<button class="btn sec" id="qth" style="min-height:40px;padding:6px 14px" aria-label="Lý thuyết">'+I('book')+'</button>':''}</div><div id="qa" class="stage"></div></div>`;
  $('#qx').onclick=()=>dlg('Thoát thử thách?','Tiến độ của chặng này sẽ không được lưu.','Thoát',viewMap);
  const th=$('#qth');if(th)th.onclick=()=>{$('#thb').innerHTML=theory(Q.k);$('#thd').showModal()};next()}
-function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.checked)$('#go').disabled=!api.ready()};
+function build(it){CUR=arguments[0];const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.checked)$('#go').disabled=!api.ready()};
  if(it.k==='mc'){let sel=-1;n.className='opts1';n.innerHTML=it.o.map(o=>`<button class="opt1">${o}</button>`).join('');const bs=[...n.children];
   bs.forEach((b,i)=>b.onclick=()=>{if(L)return;sel=i;bs.forEach(x=>x.classList.toggle('sel',x===b));upd();if(it.full)say(it.o[i])});
   api={ready:()=>sel>=0,ok:()=>sel===it.a,ans:it.o[it.a],lock(){L=1;bs.forEach((b,i)=>{b.disabled=1;b.classList.remove('sel');if(i===it.a)b.classList.add('ok');else if(i===sel)b.classList.add('no')});
-   if(sel!==it.a){const vi=ALLP.find(p=>p[1][1]===it.o[sel]);fb(n.lastElementChild,`Em chọn <b>“${esc(it.o[sel])}”</b>: chưa đúng.${vi&&vi[1][2]?' Câu em chọn có nghĩa là “'+esc(vi[1][2])+'”.':''}<br><b>Cách sửa:</b> chọn <b>“${esc(it.o[it.a])}”</b>`)}}}}
+   if(sel!==it.a){it.sel=sel;const vi=ALLP.find(p=>p[1][1]===it.o[sel]);fb(n.lastElementChild,`Em chọn <b>“${esc(it.o[sel])}”</b>: chưa đúng.${vi&&vi[1][2]?' Câu em chọn có nghĩa là “'+esc(vi[1][2])+'”.':''}<br><b>Cách sửa:</b> chọn <b>“${esc(it.o[it.a])}”</b>`)}}}}
  if(it.k==='txt'){const c=it.n||1;let h;
   if(it.fix)h=`<div class="fill"><input class="wide" value="${it.q.replace(/"/g,'&quot;')}" aria-label="Sửa câu"></div>`;
   else if(c===2)h=`<div class="fill"><span style="font-weight:800;font-size:1.375rem;width:100%">${it.q}</span><span class="lb">Way 1:</span><input class="wide"><span class="lb">Way 2:</span><input class="wide"></div>`;
@@ -539,7 +561,7 @@ function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.ch
    lock(ok){L=1;ins.forEach(i=>{const x=[...i.value].filter(ch=>ch<' '||ch>'~').map(ch=>'U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));if(!ok&&x.length)i.insertAdjacentHTML('afterend',`<small style="width:100%">Ký tự lạ trong ô: ${x.join(' ')}</small>`);i.readOnly=1;const v=norm(i.value),good=ok||(c===2&&a.includes(v)&&!(i===ins[1]&&v===norm(ins[0].value)));i.className=(it.fix||c===2?'wide ':'')+(good?'ok':'no');
    if(good)return;const other=c===2?norm(ins[i===ins[0]?1:0].value):null;
    if(c===2&&a.includes(v)){const alt=it.r.find(r=>norm(r)!==v);fb(i,`Hai ô đang viết cùng một cách. <b>Cách sửa:</b> ô này viết cách khác, ví dụ <b>“${esc(alt)}”</b>`);return}
-   const d=best(i.value,c===2?it.r.filter(r=>norm(r)!==other):it.r);fb(i,fixHtml(d,d.r))})}};setTimeout(()=>ins[0]&&ins[0].focus(),50)}
+   const d=best(i.value,c===2?it.r.filter(r=>norm(r)!==other):it.r);fb(i,fixHtml(d,d.r),d.r)})}};setTimeout(()=>ins[0]&&ins[0].focus(),50)}
  if(it.k==='dict'){n.innerHTML=`<div class="fill"><button class="btn pri" id="p1">${I('vol')} Nghe</button><button class="btn sec" id="p2">${I('slow')} Nghe chậm</button></div><div class="fill" style="margin-top:12px"><input class="wide" placeholder="Gõ lại câu em nghe được…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
   const i=n.querySelector('input');i.oninput=upd;n.querySelector('#p1').onclick=()=>say(it.s,.9);n.querySelector('#p2').onclick=()=>say(it.s,.6);setTimeout(()=>{say(it.s,.9);i.focus()},250);
   api={ready:()=>!!i.value.trim(),ok:()=>norm(i.value)===norm(it.s),ans:it.s+'  ('+it.vi+')',lock(ok){L=1;i.readOnly=1;i.className='wide '+(ok?'ok':'no');if(!ok)fb(i,fixHtml(diff(i.value,it.s),it.s))}}}
