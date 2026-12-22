@@ -454,7 +454,7 @@ What does Minh play at break time? – He plays ___.|badminton`)}
 
 /* ===== HỆ THỐNG ===== */
 const $=s=>document.querySelector(s),el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
-const norm=s=>s.toLowerCase().replace(/[’‘`]/g,"'").replace(/'/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').replace(/\b([ap]) m\b/g,'$1m').replace(/\b(can not|cannot)\b/g,'cant').replace(/\b(is|are|do|does|was|were) not\b/g,'$1nt').replace(/\b(it|he|she|that|what|where|who|there|when) is\b/g,'$1s').replace(/\bi am\b/g,'im').replace(/\s+/g,' ').trim();
+const norm=s=>s.normalize('NFC').replace(/[\p{Cf}\u202F]/gu,'').toLowerCase().replace(/[’‘`´′ʹʼʽˈ‛＇]/g,"'").replace(/'/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').replace(/\b([ap]) m\b/g,'$1m').replace(/\b(can not|cannot)\b/g,'cant').replace(/\b(is|are|do|does|was|were) not\b/g,'$1nt').replace(/\b(it|he|she|that|what|where|who|there|when) is\b/g,'$1s').replace(/\bi am\b/g,'im').replace(/\s+/g,' ').trim();
 const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const TTS='speechSynthesis' in window;let voice;const pv=()=>{const v=speechSynthesis.getVoices();voice=v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null};if(TTS){pv();speechSynthesis.onvoiceschanged=pv}
 let SND=true,AC;const say=(t,r=.9)=>{if(!TTS||!t||!SND)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/___/g,'blank'));u.lang='en-GB';if(voice)u.voice=voice;u.rate=r;speechSynthesis.speak(u)};
@@ -480,6 +480,21 @@ function gen(u){const ps=shuf(pairsOf(u)),out=[];const cat=t=>[/^(Yes|No)/,/from
  if(TTS)ps.slice(0,2).forEach(([a,b])=>out.push({k:'dict',tag:'Nghe và viết lại',s:b[1],vi:b[2]}));return out}
 const prep=i=>{const c={...i};if(c.k==='mc'&&!c.tf){const cor=c.o[c.a];c.o=shuf(c.o);c.a=c.o.indexOf(cor)}return c};
 function stageItems(k){let a;if(k==='B')a=shuf(UK.flatMap(u=>ITEMS[u])).slice(0,30);else if(k==='T')a=ITEMS.T;else a=shuf(ITEMS[k].concat(gen(k)));return a.map(prep)}
+/* ===== CHỮA LỖI ===== */
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;'),words=t=>String(t).trim().split(/\s+/),bare=w=>w.replace(/^[.,?!]+|[.,?!]+$/g,'');
+const dist=(a,b)=>{let r=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let d=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(t+1,r[j-1]+1,d+(a[i-1]!==b[j-1]));d=t}}return r[b.length]};
+function diff(u,r){const A=words(u),B=words(r),a=A.map(norm),b=B.map(norm),m=A.length,n=B.length,L=[...Array(m+1)].map(()=>Array(n+1).fill(0));
+ for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+ let i=0,j=0,x=[],y=[],out='',tips=[];const red=w=>`<mark style="background:none;color:var(--no);text-decoration:underline wavy">${esc(w)}</mark> `;
+ const flush=()=>{const k=Math.min(x.length,y.length);for(let q=0;q<k;q++){const f=bare(x[q]),t=bare(y[q]);out+=red(x[q]);tips.push((dist(norm(f),norm(t))<3&&t.length>2?'Sai chính tả: ':'Sai từ: ')+`đổi “${esc(f)}” thành <b>“${esc(t)}”</b>`)}
+  x.slice(k).forEach(w=>{out+=red(w);tips.push(`Thừa từ “${esc(bare(w))}”: hãy bỏ đi`)});
+  if(y.length>k){const t=esc(y.slice(k).map(bare).join(' ')),at=j-(y.length-k);out+=red('▁');tips.push(`Thiếu <b>“${t}”</b> `+(at?`sau “${esc(bare(B[at-1]))}”`:'ở đầu câu'))}x=[];y=[]};
+ while(i<m||j<n){if(i<m&&j<n&&a[i]===b[j]){flush();out+=esc(A[i])+' ';i++;j++}else if(j>=n||(i<m&&L[i+1][j]>=L[i][j+1]))x.push(A[i++]);else y.push(B[j++])}
+ flush();return{out,tips,score:L[0][0]}}
+const best=(u,rs)=>rs.map(r=>({r,...diff(u,r)})).sort((p,q)=>q.score-p.score||p.tips.length-q.tips.length)[0];
+function fb(after,html){const d=document.createElement('div');d.className='fix';d.style.cssText='width:100%;text-align:left;margin:10px 0;padding:14px 16px;border-radius:14px;border:2px solid var(--no);background:var(--nobg);font-size:1rem;font-weight:500;line-height:1.7;scroll-margin-bottom:220px';d.innerHTML=html;after.after(d);
+ document.body.style.paddingBottom='220px';setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'nearest'}),80)}
+const fixHtml=(d,right)=>`<div>Em viết: <b>${d.out}</b></div><div><b>Cách sửa:</b><br>${d.tips.map(t=>'• '+t).join('<br>')||'• Viết lại theo câu đúng'}</div><div style="color:var(--ok)">Câu đúng: <b>${esc(right)}</b></div>`;
 const fullOf=it=>it.full||(it.k==='ord'?it.r[0]:it.k==='dict'?it.s:it.k==='txt'&&!it.n?(it.fix?it.r[0]:it.q.includes('___')?it.q.replace('___',it.r[0]):it.q+' '+it.r[0]):it.k==='mc'&&it.q.includes('___')?it.q.replace('___',it.o[it.a]):'');
 /* ===== TIẾN ĐỘ ===== */
 const SK='ava-gs4-hk1';let P={},XP=0,user='';
@@ -512,7 +527,8 @@ function startQuiz(k){const items=stageItems(k);Q={k,queue:items.map(it=>({it}))
 function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.checked)$('#go').disabled=!api.ready()};
  if(it.k==='mc'){let sel=-1;n.className='opts1';n.innerHTML=it.o.map(o=>`<button class="opt1">${o}</button>`).join('');const bs=[...n.children];
   bs.forEach((b,i)=>b.onclick=()=>{if(L)return;sel=i;bs.forEach(x=>x.classList.toggle('sel',x===b));upd();if(it.full)say(it.o[i])});
-  api={ready:()=>sel>=0,ok:()=>sel===it.a,ans:it.o[it.a],lock(){L=1;bs.forEach((b,i)=>{b.disabled=1;b.classList.remove('sel');if(i===it.a)b.classList.add('ok');else if(i===sel)b.classList.add('no')})}}}
+  api={ready:()=>sel>=0,ok:()=>sel===it.a,ans:it.o[it.a],lock(){L=1;bs.forEach((b,i)=>{b.disabled=1;b.classList.remove('sel');if(i===it.a)b.classList.add('ok');else if(i===sel)b.classList.add('no')});
+   if(sel!==it.a){const vi=ALLP.find(p=>p[1][1]===it.o[sel]);fb(n.lastElementChild,`Em chọn <b>“${esc(it.o[sel])}”</b>: chưa đúng.${vi&&vi[1][2]?' Câu em chọn có nghĩa là “'+esc(vi[1][2])+'”.':''}<br><b>Cách sửa:</b> chọn <b>“${esc(it.o[it.a])}”</b>`)}}}}
  if(it.k==='txt'){const c=it.n||1;let h;
   if(it.fix)h=`<div class="fill"><input class="wide" value="${it.q.replace(/"/g,'&quot;')}" aria-label="Sửa câu"></div>`;
   else if(c===2)h=`<div class="fill"><span style="font-weight:800;font-size:1.375rem;width:100%">${it.q}</span><span class="lb">Way 1:</span><input class="wide"><span class="lb">Way 2:</span><input class="wide"></div>`;
@@ -520,10 +536,13 @@ function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.ch
   n.innerHTML=h;const ins=[...n.querySelectorAll('input')];ins.forEach(i=>{i.autocomplete='off';i.autocapitalize='off';i.spellcheck=false;i.oninput=upd});
   const a=it.r.map(norm);api={ready:()=>ins.every(i=>i.value.trim())&&!(it.fix&&norm(ins[0].value)===norm(it.q)),
    ok:()=>{const v=ins.map(i=>norm(i.value));return c===2?a.includes(v[0])&&a.includes(v[1])&&v[0]!==v[1]:a.includes(v[0])},ans:c===2?it.r[0]+'  /  '+it.r[1]:it.r.join('  /  '),
-   lock(ok){L=1;ins.forEach(i=>{i.readOnly=1;i.className=(it.fix||c===2?'wide ':'')+(ok?'ok':'no')})}};setTimeout(()=>ins[0]&&ins[0].focus(),50)}
+   lock(ok){L=1;ins.forEach(i=>{const x=[...i.value].filter(ch=>ch<' '||ch>'~').map(ch=>'U+'+ch.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'));if(!ok&&x.length)i.insertAdjacentHTML('afterend',`<small style="width:100%">Ký tự lạ trong ô: ${x.join(' ')}</small>`);i.readOnly=1;const v=norm(i.value),good=ok||(c===2&&a.includes(v)&&!(i===ins[1]&&v===norm(ins[0].value)));i.className=(it.fix||c===2?'wide ':'')+(good?'ok':'no');
+   if(good)return;const other=c===2?norm(ins[i===ins[0]?1:0].value):null;
+   if(c===2&&a.includes(v)){const alt=it.r.find(r=>norm(r)!==v);fb(i,`Hai ô đang viết cùng một cách. <b>Cách sửa:</b> ô này viết cách khác, ví dụ <b>“${esc(alt)}”</b>`);return}
+   const d=best(i.value,c===2?it.r.filter(r=>norm(r)!==other):it.r);fb(i,fixHtml(d,d.r))})}};setTimeout(()=>ins[0]&&ins[0].focus(),50)}
  if(it.k==='dict'){n.innerHTML=`<div class="fill"><button class="btn pri" id="p1">${I('vol')} Nghe</button><button class="btn sec" id="p2">${I('slow')} Nghe chậm</button></div><div class="fill" style="margin-top:12px"><input class="wide" placeholder="Gõ lại câu em nghe được…" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
   const i=n.querySelector('input');i.oninput=upd;n.querySelector('#p1').onclick=()=>say(it.s,.9);n.querySelector('#p2').onclick=()=>say(it.s,.6);setTimeout(()=>{say(it.s,.9);i.focus()},250);
-  api={ready:()=>!!i.value.trim(),ok:()=>norm(i.value)===norm(it.s),ans:it.s+'  ('+it.vi+')',lock(ok){L=1;i.readOnly=1;i.className='wide '+(ok?'ok':'no')}}}
+  api={ready:()=>!!i.value.trim(),ok:()=>norm(i.value)===norm(it.s),ans:it.s+'  ('+it.vi+')',lock(ok){L=1;i.readOnly=1;i.className='wide '+(ok?'ok':'no');if(!ok)fb(i,fixHtml(diff(i.value,it.s),it.s))}}}
  if(it.k==='ord'){n.innerHTML=`<div class="slots"></div><div class="pool"></div><div class="row2" style="margin-top:10px"><button class="btn sec rs">${I('redo')} Làm lại</button></div>`;
   let pool=shuf(it.t.map((t,i)=>({t,i}))),pick=[];const sl=n.querySelector('.slots'),pl=n.querySelector('.pool');
   const draw=()=>{sl.innerHTML=pick.map((x,i)=>`<button class="tile" data-i="${i}">${x.t}</button>`).join('');pl.innerHTML=pool.map((x,i)=>`<button class="tile" data-i="${i}">${x.t}</button>`).join('');
@@ -532,7 +551,9 @@ function build(it){const n=el('<div></div>');let L=0,api;const upd=()=>{if(!Q.ch
   api={ready:()=>pick.length===it.t.length,ok:()=>it.r.map(norm).includes(norm(pick.map(x=>x.t).join(' '))),ans:it.r[0],lock(ok){L=1;draw();pl.innerHTML='';sl.querySelectorAll('.tile').forEach(b=>b.disabled=true);
    n.querySelector('.row2').style.display='none';
    sl.insertAdjacentHTML('beforebegin',`<div class="lbl">Câu em đã xếp</div>`);sl.classList.add(ok?'ok':'no');
-   if(!ok)sl.insertAdjacentHTML('afterend',`<div class="lbl">Câu đúng</div><div class="right">${it.r[0]}</div>`)}}}
+   if(ok)return;const mine=pick.map(x=>x.t),score=r=>mine.filter((w,k)=>norm(w)===norm(words(r)[k]||'')).length,r=it.r.slice().sort((p,q)=>score(q)-score(p))[0],R=words(r);let first=-1;
+   sl.querySelectorAll('.tile').forEach((b,k)=>{const good=norm(mine[k])===norm(R[k]||'');b.style.borderColor=b.style.color=good?'var(--ok)':'var(--no)';if(!good&&first<0)first=k});
+   fb(sl,`Từ màu đỏ đang đứng sai chỗ.<br><b>Cách sửa:</b> ${first<0?'xếp lại theo câu đúng':`vị trí thứ ${first+1} phải là <b>“${esc(bare(R[first]||''))}”</b>, không phải “${esc(bare(mine[first]))}”`}<div style="color:var(--ok)">Câu đúng: <b>${esc(r)}</b></div>`)}}}
  return{n,api}}
 function next(){Q.checked=0;const e=Q.e=Q.queue.shift();if(!e)return finish();const it=e.it,{n,api}=build(it);Q.api=api;
  const qa=$('#qa');qa.className='';void qa.offsetWidth;qa.className='stage'+((it.pre||'').length>400?' long':'');qa.innerHTML='';
